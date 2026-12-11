@@ -1,20 +1,82 @@
-php_value date.timezone Asia/Jakarta
+# ==============================================================
+#  ShirokoLang: .htaccess
+#  Need Apache 2.4 (mod_rewrite, mod_headers, mod_deflate)
+#  If appear 500 Internal Server Error, remove line "Options"
+#  at the bottom first: Some hosting providers prohibit that directive.
+# ==============================================================
 
-# Start of Selection
-# Mengaktifkan mod_rewrite
-RewriteEngine On
+# --- Dasar ---------------------------------------------------
+DirectoryIndex index.php
+AddDefaultCharset UTF-8
+Options -Indexes -MultiViews
 
-# HTTP ke HTTPS (Gunakan ketika website sudah dihosting)
-# RewriteCond %{HTTP:X-Forwarded-Proto} !https
-# RewriteCond %{HTTPS} off
-# RewriteCond %{HTTP:CF-Visitor} !{"scheme":"https"}
-# RewriteRule (.*) https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+# --- Timezone PHP (conversion history using date()) --------
+# This only works if PHP is running as an Apache module. In
+# PHP-FPM / FastCGI, using .user.ini: date.timezone = Asia/Jakarta
+<IfModule mod_php.c>
+    php_value date.timezone Asia/Jakarta
+</IfModule>
+<IfModule mod_php7.c>
+    php_value date.timezone Asia/Jakarta
+</IfModule>
 
-# Menghilangkan ekstensi .php dari URL
-RewriteCond %{REQUEST_FILENAME} !-f
-RewriteCond %{REQUEST_FILENAME} !-d
-RewriteRule ^([^\.]+)$ $1.php [L]
+# --- Production (optional, Remove the # symbol after it is hosted) --
+# Hide errors from visitors; just log them.
+# <IfModule mod_php.c>
+#     php_flag display_errors Off
+#     php_flag log_errors On
+#     php_flag session.use_strict_mode On
+# </IfModule>
 
-# Redirect dari URL dengan .php ke URL tanpa .php
-RewriteCond %{THE_REQUEST} ^[A-Z]{3,}\s([^.]+)\.php [NC]
-RewriteRule ^ %1 [R=301,L]
+# --- Clean URL ----------------------------------------------
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # HTTP -> HTTPS (Enable it after it is hosted and SSL is active)
+    # Localhost is automatically bypassed.
+    # RewriteCond %{HTTPS} off
+    # RewriteCond %{HTTP:X-Forwarded-Proto} !https
+    # RewriteCond %{HTTP:CF-Visitor} !"scheme":"https"
+    # RewriteCond %{HTTP_HOST} !^(localhost|127\.0\.0\.1)(:[0-9]+)?$ [NC]
+    # RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+    # Block hidden files and folders (.git, .env, .htaccess, ...)
+    RewriteRule "(^|/)\.(?!well-known/)" - [F,L]
+
+    # /index.php  ->  /   (query string like ?i=1 got swept up in it)
+    # Hanya GET/HEAD, supaya request POST dari AJAX tidak berubah jadi GET.
+    RewriteCond %{THE_REQUEST} ^(?:GET|HEAD)\s(\S*?)index\.php(?:\?\S*)?\sHTTP/ [NC]
+    RewriteRule ^ %1 [R=301,L]
+
+    # /page.php  ->  /page
+    RewriteCond %{THE_REQUEST} ^(?:GET|HEAD)\s(\S+?)\.php(?:\?\S*)?\sHTTP/ [NC]
+    RewriteRule ^ %1 [R=301,L]
+
+    # /page  ->  page.php  (only if the .php file actually exists)
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteCond %{REQUEST_FILENAME}.php -f
+    RewriteRule ^(.+?)/?$ $1.php [L]
+</IfModule>
+
+# --- Security Header -----------------------------------------
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "SAMEORIGIN"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+    Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
+
+    # HSTS (Enable only if HTTPS is stable)
+    # Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains"
+
+    # Content-Security-Policy (optional). Try it first with "Report-Only",
+    # Check the Console in DevTools, then switch to "Content-Security-Policy".
+    # Header always set Content-Security-Policy-Report-Only "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://www.andrazero121.my.id https://media1.tenor.com; connect-src 'self'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'"
+</IfModule>
+
+# --- Compression ------------------------------------------------
+# The encoded output contains thousands of zero-width characters, making it very efficient when compressed.
+<IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE text/html text/plain text/css text/javascript
+    AddOutputFilterByType DEFLATE application/json application/javascript image/svg+xml
+</IfModule>
