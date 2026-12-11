@@ -26,7 +26,7 @@ This applies to issues, pull requests, discussions, and any other space where th
 
 Maintainers may edit or remove comments, close threads, or block people who break these rules.
 
-To report a problem, contact the maintainer [@AndraZero121](https://github.com/AndraZero121) privately (GitHub profile or [Instagram](https://www.instagram.com/andrazero121)). Reports are handled with discretion.
+To report a problem, contact the maintainer [@AndraZero121](https://github.com/AndraZero121) privately (GitHub profile or [Instagram](https://www.instagram.com/notonlyandra)). Reports are handled with discretion.
 
 ## Attribution
 
