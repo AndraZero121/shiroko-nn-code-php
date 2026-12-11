@@ -417,7 +417,7 @@ Distributed under the **MIT License**. See [`LICENSE`](LICENSE) for details.
 |---|---|
 | Website | [andrazero121.my.id](https://andrazero121.my.id) |
 | GitHub | [@AndraZero121](https://github.com/AndraZero121) |
-| Instagram | [@andrazero121](https://www.instagram.com/andrazero121) |
+| Instagram | [@notonlyandra](https://www.instagram.com/notonlyandra) |
 
 ---
 
