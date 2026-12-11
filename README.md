@@ -11,7 +11,7 @@
 ![i18n](https://img.shields.io/badge/i18n-ID_%7C_EN_%7C_JA-0ea5e9)
 ![License](https://img.shields.io/badge/License-MIT-blue)
 
-[Overview](#-overview) | [Features](#-features) | [How it works](#-how-it-works) | [Installation](#-installation) | [Usage](#-usage) | [Configuration](#-configuration) | [API](#-endpoints) | [Security](#-security--privacy) | [Contributing](#-contributing)
+[Overview](#-overview) | [Features](#-features) | [How it works](#-how-it-works) | [Installation](#-installation) | [Usage](#-usage) | [Configuration](#-configuration) | [API](#-endpoints) | [Security](#-security--privacy) | [Contributing](#-contributing) | [Contributors](#-contributors)
 
 </div>
 
@@ -81,41 +81,141 @@ Output  : Nn‹0000000001001000› Nn‹0000000001101001› Sensei...
 
 ## 🚀 Installation
 
+Works on **Linux**, **macOS**, and **Windows**. Pick the OS row you need.
+
 ### Requirements
 
 | Requirement | Needed | Notes |
 |---|:---:|---|
 | PHP 8.0+ | ✅ | Tested on PHP 8.3 |
 | `mbstring` extension | ✅ | Used for Unicode-safe string handling |
-| PHP sessions | ✅ | Stores CSRF token and history |
+| PHP sessions | ✅ | Stores CSRF token and history (enabled by default) |
+| Git | ✅ | To clone the repository |
 | `curl` or `allow_url_fopen` | ➖ | Only for the IP-based language lookup (falls back to the browser language) |
 | Modern browser, JavaScript, cookies | ✅ | |
 
-### Quick start
+### 1. Install PHP and Git
+
+| OS | Command |
+|---|---|
+| **Ubuntu / Debian** | `sudo apt update && sudo apt install -y git php-cli php-mbstring php-curl` |
+| **Fedora / RHEL** | `sudo dnf install -y git php-cli php-mbstring` |
+| **Arch / Manjaro** | `sudo pacman -S git php` |
+| **macOS** (Homebrew) | `brew install git php` |
+| **Windows** | Use [XAMPP](https://www.apachefriends.org), [Laragon](https://laragon.org), or WSL2 (then follow the Ubuntu row) |
+
+Check that everything is ready:
+
+```bash
+php -v                                        # should print PHP 8.0 or newer
+php -m | grep -iE '^(mbstring|curl|session)$' # mbstring and session must be listed
+```
+
+> [!NOTE]
+> On Arch, if `mbstring` is not listed, uncomment `extension=mbstring` in `/etc/php/php.ini`.
+
+### 2. Get the code
 
 ```bash
 git clone https://github.com/AndraZero121/shiroko-nn-code-php.git
 cd shiroko-nn-code-php
+```
+
+### 3. Run it
+
+#### Option A: PHP built-in server (fastest, Linux / macOS / Windows)
+
+```bash
 php -S localhost:8000
 ```
 
-Then open <http://localhost:8000>.
+Open <http://localhost:8000>. Press `Ctrl` + `C` to stop.
 
-### Using a local web server
+<details>
+<summary><b>Test on your phone (same Wi-Fi)</b></summary>
 
-Copy the folder into your web root and open it in the browser:
+```bash
+php -S 0.0.0.0:8000
+```
+
+Then open `http://<your-computer-ip>:8000` on your phone.
+
+| OS | Find your IP |
+|---|---|
+| Linux | `hostname -I` |
+| macOS | `ipconfig getifaddr en0` |
+| Windows | `ipconfig` |
+
+> [!WARNING]
+> `0.0.0.0` exposes the server to everyone on your network. Only use it on a network you trust, and stop it when you are done.
+
+</details>
+
+#### Option B: Docker (no PHP install needed)
+
+```bash
+docker run --rm -p 8000:80 -v "$PWD":/var/www/html php:8.3-apache
+```
+
+Open <http://localhost:8000>. The official image already includes `mbstring`, `curl`, and sessions.
+
+#### Option C: Apache or Nginx
+
+Copy the project into your web root:
 
 | Stack | Web root | URL |
 |---|---|---|
-| XAMPP | `C:\xampp\htdocs\` | `http://localhost/shiroko-nn-code-php` |
-| Laragon | `C:\laragon\www\` | `http://localhost/shiroko-nn-code-php` |
-| Apache | `C:\Apache24\htdocs\` | `http://localhost/shiroko-nn-code-php` |
+| Apache on Ubuntu / Debian / Fedora | `/var/www/html/` | `http://localhost/shiroko-nn-code-php` |
+| XAMPP on Linux | `/opt/lampp/htdocs/` | `http://localhost/shiroko-nn-code-php` |
+| Homebrew Apache (Apple Silicon / Intel) | `/opt/homebrew/var/www/` or `/usr/local/var/www/` | `http://localhost:8080/shiroko-nn-code-php` |
+| MAMP (macOS) | `/Applications/MAMP/htdocs/` | `http://localhost:8888/shiroko-nn-code-php` |
+| XAMPP (Windows) | `C:\xampp\htdocs\` | `http://localhost/shiroko-nn-code-php` |
+| Laragon (Windows) | `C:\laragon\www\` | `http://localhost/shiroko-nn-code-php` |
+| Apache (Windows) | `C:\Apache24\htdocs\` | `http://localhost/shiroko-nn-code-php` |
+
+On Linux, give the web server access to the files (use `apache` instead of `www-data` on Fedora / RHEL):
+
+```bash
+sudo cp -r shiroko-nn-code-php /var/www/html/
+sudo chown -R www-data:www-data /var/www/html/shiroko-nn-code-php
+```
+
+<details>
+<summary><b>Nginx + PHP-FPM example (Debian / Ubuntu)</b></summary>
+
+```nginx
+server {
+    listen 80;
+    server_name shiroko.local;
+    root /var/www/shiroko-nn-code-php;
+    index index.php;
+
+    location / {
+        try_files $uri $uri/ /index.php?$query_string;
+    }
+
+    location ~ \.php$ {
+        include snippets/fastcgi-php.conf;
+        fastcgi_pass unix:/run/php/php8.3-fpm.sock;   # match your PHP version
+    }
+}
+```
+
+Install PHP-FPM with `sudo apt install php-fpm php-mbstring php-curl`, then reload Nginx.
+
+</details>
 
 ### Project structure
 
 ```text
 shiroko-nn-code-php/
-├── index.php    # Backend (codec, history, language detection, JSON endpoints) + UI
+├── .github/
+│   ├── ISSUE_TEMPLATE/       # Bug report and feature request forms
+│   └── PULL_REQUEST_TEMPLATE.md
+├── index.php                 # Backend (codec, history, language detection, JSON endpoints) + UI
+├── CONTRIBUTING.md
+├── CODE_OF_CONDUCT.md
+├── SECURITY.md
 ├── README.md
 └── LICENSE
 ```
@@ -227,7 +327,9 @@ The in-app **Privacy policy** and **Terms and license** pages describe the same 
 
 | Problem | Likely cause | Fix |
 |---|---|---|
-| `Call to undefined function mb_str_split()` | `mbstring` is disabled | Enable `extension=mbstring` in `php.ini` |
+| `Call to undefined function mb_str_split()` | `mbstring` is missing or disabled | Ubuntu / Debian: `sudo apt install php-mbstring`. Fedora: `sudo dnf install php-mbstring`. Otherwise enable `extension=mbstring` in `php.ini` |
+| `Failed to listen … Address already in use` | Port 8000 is taken | Use another port: `php -S localhost:8080` |
+| Session or permission errors on Linux | Web server cannot write PHP sessions or read the files | Check `session.save_path` is writable and run the `chown` command from Option C |
 | "Session expired" toast | CSRF token no longer matches | Reload the page |
 | Decode says no hidden message | The code was copied partially, or the app removed zero-width characters | Copy the full code, or send it as a file or code block |
 | Always English on localhost | Private IP, no country available | Expected, use the language menu |
@@ -235,11 +337,64 @@ The in-app **Privacy policy** and **Terms and license** pages describe the same 
 
 ## 🤝 Contributing
 
-1. Fork the repository
-2. Create a feature branch: `git checkout -b feature/amazing-feature`
-3. Commit your changes: `git commit -m "Add amazing feature"`
-4. Push the branch: `git push origin feature/amazing-feature`
-5. Open a Pull Request
+Contributions of every size are welcome: bug fixes, translations, design polish, and docs.
+
+| I want to… | Go to |
+|---|---|
+| Report a bug | [Bug report](https://github.com/AndraZero121/shiroko-nn-code-php/issues/new?template=bug_report.yml) |
+| Suggest a feature | [Feature request](https://github.com/AndraZero121/shiroko-nn-code-php/issues/new?template=feature_request.yml) |
+| Add a language | [Add a new language](#-configuration) and [`CONTRIBUTING.md`](CONTRIBUTING.md) |
+| Report a vulnerability | [`SECURITY.md`](SECURITY.md) (please don't use public issues) |
+| Send a fix | Fork, branch, pull request (below) |
+
+```bash
+# 1. Fork on GitHub, then:
+git clone https://github.com/<your-username>/shiroko-nn-code-php.git
+cd shiroko-nn-code-php
+git remote add upstream https://github.com/AndraZero121/shiroko-nn-code-php.git
+
+# 2. Branch, change, check
+git checkout -b feat/amazing-feature
+php -l index.php && php -S localhost:8000
+
+# 3. Commit and push
+git commit -m "feat: add amazing feature"
+git push origin feat/amazing-feature
+```
+
+Then open a Pull Request and fill in the template.
+
+| Prefix | Meaning |
+|---|---|
+| `feat:` | New feature |
+| `fix:` | Bug fix |
+| `docs:` | Documentation only |
+| `style:` | Visual change, no logic |
+| `refactor:` | Code change, no behaviour change |
+| `chore:` | Tooling and maintenance |
+
+> [!TIP]
+> Before opening a PR, check light and dark mode, a 360px wide screen (no sideways scroll), and that every new text is translated in **ID, EN, and JA**. The full checklist is in [`CONTRIBUTING.md`](CONTRIBUTING.md).
+
+### Community
+
+| | |
+|---|---|
+| 📘 [Contributing guide](CONTRIBUTING.md) | Setup, code style, translations, testing checklist |
+| 🤝 [Code of Conduct](CODE_OF_CONDUCT.md) | Be kind and respectful |
+| 🔒 [Security policy](SECURITY.md) | How to report vulnerabilities |
+| 🐛 [Issues](https://github.com/AndraZero121/shiroko-nn-code-php/issues) | Bugs and ideas |
+
+## 👥 Contributors
+
+Thanks to everyone who helped make ShirokoLang better!
+
+<a href="https://github.com/AndraZero121/shiroko-nn-code-php/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=AndraZero121/shiroko-nn-code-php" alt="Contributors" />
+</a>
+
+> [!NOTE]
+> Like the project? Give it a ⭐ on [GitHub](https://github.com/AndraZero121/shiroko-nn-code-php), it really helps.
 
 ## 📜 License
 
